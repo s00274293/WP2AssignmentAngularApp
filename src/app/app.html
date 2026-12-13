@@ -1,1 +1,9 @@
+@if (auth.isAuthenticated()) {
+  <span>Logged In As: {{ auth.currentUser()?.name }}</span> <br>
+  <button mat-button (click)="auth.logout()">Logout</button>
+} @else {
+  <a mat-button routerLink="/login">Login</a>
+  <a mat-button routerLink="/register">Register</a>
+}
+
 <router-outlet />

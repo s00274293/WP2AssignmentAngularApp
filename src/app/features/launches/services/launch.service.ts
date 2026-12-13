@@ -3,69 +3,61 @@ import { inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Launch, CreateLaunchDto, UpdateLaunchDto } from '../models/launch.model';
 import { Observable } from 'rxjs';
-import { HttpErrorResponse } from '@angular/common/http';
 import { throwError } from 'rxjs';
 import { catchError } from 'rxjs/operators';
+import { MatSnackBar } from '@angular/material/snack-bar';
+import { environment } from '../../../../environments/environment';
 
 @Injectable({
   providedIn: 'root',
 })
 export class LaunchService {
   private http = inject(HttpClient);
+  private snackBar = inject(MatSnackBar);
 
-  private apiUrl = 'http://localhost:3000/api/v1/launches'; 
+  private apiUrl = `${environment.apiUri}/launches`;
 
   getLaunches(): Observable<Launch[]> {
-    return this.http.get<Launch[]>(this.apiUrl)
+    return this.http.get<Launch[]>(this.apiUrl).pipe(
+      catchError((error: Error) => this.handleError(error, 'Could not load launches.'))
+    );
   }
 
   getFavoriteLaunches(): Observable<Launch[]> {
-    return this.http.get<Launch[]>(`${this.apiUrl}/favorites`);
+    return this.http.get<Launch[]>(`${this.apiUrl}/favorites`).pipe(
+      catchError((error: Error) => this.handleError(error, 'Could not load favorite launches.'))
+    );
   }
 
   getLaunchById(id: string): Observable<Launch> {
-    return this.http.get<Launch>(`${this.apiUrl}/${id}`);
+    return this.http.get<Launch>(`${this.apiUrl}/${id}`).pipe(
+      catchError((error: Error) => this.handleError(error, 'Could not load this launch.'))
+    );
   }
 
   addLaunch(launch: CreateLaunchDto): Observable<Launch> {
-    return this.http.post<Launch>(this.apiUrl, launch).pipe()
+    return this.http.post<Launch>(this.apiUrl, launch).pipe(
+      catchError((error: Error) => this.handleError(error, 'Could not add this launch.'))
+    );
   }
 
   updateLaunch(id: string, changes: UpdateLaunchDto): Observable<Launch> {
-    return this.http.put<Launch>(`${this.apiUrl}/${id}`, changes);
+    return this.http.put<Launch>(`${this.apiUrl}/${id}`, changes).pipe(
+      catchError((error: Error) => this.handleError(error, 'Could not update this launch.'))
+    );
   }
 
   deleteLaunch(id: string): Observable<void> {
-    return this.http.delete<void>(`${this.apiUrl}/${id}`);
+    return this.http.delete<void>(`${this.apiUrl}/${id}`).pipe(
+      catchError((error: Error) => this.handleError(error, 'Could not delete this launch.'))
+    );
   }
 
 
-  private handleError(error: HttpErrorResponse): Observable<never> {
-    let message: string;
-
-    switch (error.status) {
-      case 0:
-        message = 'Cannot reach the server. Check that the API is running.';
-        break;
-      case 400:
-        message = 'Some of the data was not valid.';
-        break;
-      case 401:
-        message = 'Please log in to continue.';
-        break;
-      case 403:
-        message = 'You are not allowed to do that.';
-        break;
-      case 404:
-        message = 'That launch could not be found.';
-        break;
-      default:
-        message = 'Something went wrong on the server. Please try again later.';
-    }
-
-    // Full details for the developer, a short message for the user
-    console.error(`HTTP ${error.status} from ${error.url}`, error);
-    return throwError(() => new Error(message));
+  private handleError(error: Error, context: string): Observable<never> {
+    const message = `${context} ${error.message}`;
+    this.snackBar.open(message, 'Dismiss', { duration: 6000 });
+    return throwError(() => error);
   }
 
 }
