@@ -46,7 +46,14 @@
   <!-- Launch Date Field -->
   <mat-form-field appearance="outline">
     <mat-label>Launch Date</mat-label>
-    <input matInput type="date" formControlName="date" />
+    <input
+      matInput
+      [matDatepicker]="launchDatePicker"
+      formControlName="date"
+      placeholder="Choose a date"
+    />
+    <mat-datepicker-toggle matIconSuffix [for]="launchDatePicker" />
+    <mat-datepicker #launchDatePicker />
     <mat-hint>Optional</mat-hint>
   </mat-form-field>
 
@@ -76,7 +83,7 @@
     <p role="alert">{{ message }}</p>
   }
   <div class="button-group">
-    <button matButton="filled" type="submit" [disabled]="saving()">
+    <button matButton="filled" type="submit" [disabled]="saving() || launchForm.invalid">
       {{ saving() ? 'Saving...' : 'Save Launch' }}
     </button>
     <a matButton routerLink="/launches">Cancel</a>

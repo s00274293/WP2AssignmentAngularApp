@@ -9,19 +9,24 @@ import { MatInputModule } from '@angular/material/input';
 import { MatCardModule } from '@angular/material/card';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { MatSnackBar } from '@angular/material/snack-bar';
+import { MatDatepickerModule } from '@angular/material/datepicker';
+import { provideNativeDateAdapter } from '@angular/material/core';
 import { notBlank } from '../../../../../shared/validators/not-blank.validator';
 import { forbiddenValue } from '../../../../../shared/validators/validatorFactory.validator';
 
 @Component({
   selector: 'app-launch-form',
-  imports: [ReactiveFormsModule,
+  imports: [
+    ReactiveFormsModule,
     MatButtonModule,
     MatFormFieldModule,
     MatInputModule,
     MatCardModule,
     MatProgressBarModule,
-    RouterLink
+    MatDatepickerModule,
+    RouterLink,
   ],
+  providers: [provideNativeDateAdapter()],
   templateUrl: './launch-form.html',
   styleUrl: './launch-form.css',
 })
@@ -38,7 +43,7 @@ export class LaunchForm implements OnInit {
   launchForm = this.formBuilder.group({
     missionName: ['', [Validators.required, Validators.minLength(2), Validators.maxLength(30), notBlank, forbiddenValue("test")]],
     rocketName: ['', [Validators.required, Validators.minLength(2), Validators.maxLength(30), notBlank]],
-    date: [''],
+    date: [null as Date | null],
     notes: ['',[Validators.maxLength(100)]],
     favorite: [false],
   });
@@ -52,9 +57,7 @@ export class LaunchForm implements OnInit {
         this.launchForm.patchValue({
           missionName: launch.missionName,
           rocketName: launch.rocketName,
-          date: launch.date
-            ? new Date(launch.date).toISOString().slice(0, 10)
-            : '',
+          date: launch.date ? new Date(launch.date) : null,
           notes: launch.notes ?? '',
           favorite: launch.favorite ?? false,
         }),
@@ -63,13 +66,18 @@ export class LaunchForm implements OnInit {
   }
 
   onSubmit(): void {
+    if (this.launchForm.invalid) {
+      this.launchForm.markAllAsTouched();
+      return;
+    }
+
     const { missionName, rocketName, date, notes, favorite } =
       this.launchForm.getRawValue();
 
     const newLaunch: CreateLaunchDto = {
       missionName: missionName ?? '',
       rocketName: rocketName ?? '',
-      date: date ? new Date(date) : undefined,
+      date: date ?? undefined,
       favorite: favorite ?? false,
       notes: notes ?? undefined,
     };

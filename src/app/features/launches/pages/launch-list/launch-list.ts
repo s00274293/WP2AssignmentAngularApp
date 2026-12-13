@@ -1,10 +1,10 @@
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { LaunchService } from '../../services/launch.service';
-import { Observable } from 'rxjs';
+import { Observable, switchMap } from 'rxjs';
 import { Launch } from '../../models/launch.model';
 import { AsyncPipe } from '@angular/common';
 import { LaunchCard } from './launch-card/launch-card';
-import { toSignal } from '@angular/core/rxjs-interop';
+import { toSignal, toObservable } from '@angular/core/rxjs-interop';
 import { withLoadState } from '../../../../shared/load-state';
 import { RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
@@ -17,16 +17,34 @@ import { MatButtonModule } from '@angular/material/button';
 })
 export class LaunchList{
   private launchService = inject(LaunchService);
-
-  state = toSignal(withLoadState(this.launchService.getLaunches()), { requireSync: true });
   readonly showFavorites = signal(false);
+
+  // state = toSignal(withLoadState(this.launchService.getLaunches()), { requireSync: true }); 
+  // readonly visibleLaunches = computed(() => {
+  //   const state = this.state();
+  //   if (state.status !== 'loaded') return [];
+
+  //   return this.showFavorites()
+  //     ? state.data.filter((launch) => launch.favorite)
+  //     : state.data;
+  // });
+
+  readonly state = toSignal(
+    toObservable(this.showFavorites).pipe(
+      switchMap((favoritesOnly) =>
+        withLoadState(
+          favoritesOnly
+            ? this.launchService.getFavoriteLaunches()
+            : this.launchService.getLaunches()
+        )
+      )
+    ),
+    { initialValue: { status: 'loading' } as const }
+  );
+
   readonly visibleLaunches = computed(() => {
     const state = this.state();
-    if (state.status !== 'loaded') return [];
-
-    return this.showFavorites()
-      ? state.data.filter((launch) => launch.favorite)
-      : state.data;
+    return state.status === 'loaded' ? state.data : [];
   });
 
 }

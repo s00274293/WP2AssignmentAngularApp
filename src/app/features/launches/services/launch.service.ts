@@ -19,6 +19,10 @@ export class LaunchService {
     return this.http.get<Launch[]>(this.apiUrl)
   }
 
+  getFavoriteLaunches(): Observable<Launch[]> {
+    return this.http.get<Launch[]>(`${this.apiUrl}/favorites`);
+  }
+
   getLaunchById(id: string): Observable<Launch> {
     return this.http.get<Launch>(`${this.apiUrl}/${id}`);
   }
